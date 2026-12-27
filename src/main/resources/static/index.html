@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>短视频获客系统 · 工作台</title>
+  <link rel="stylesheet" href="/promo.css" />
+</head>
+<body>
+  <div id="loginOverlay" class="overlay hidden">
+    <form id="loginForm" class="login-card">
+      <div class="logo">📣</div>
+      <h2>获客工作台</h2>
+      <p class="sub">使用系统管理员账号登录</p>
+      <label>账号</label>
+      <input id="loginUser" type="text" value="admin" autocomplete="username" required />
+      <label>密码</label>
+      <input id="loginPass" type="password" placeholder="管理员密码" autocomplete="current-password" required />
+      <div id="loginError" class="error"></div>
+      <button type="submit" class="btn primary full">登录</button>
+    </form>
+  </div>
+
+  <header class="top">
+    <div class="brand"><span class="dot"></span> 短视频获客系统</div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="board">数据看板</button>
+      <button class="tab" data-tab="channels">渠道管理</button>
+      <button class="tab" data-tab="leads">线索管理</button>
+      <button class="tab" data-tab="studio">内容工坊</button>
+      <button class="tab" data-tab="calendar">内容日历</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- 数据看板 -->
+    <section id="tab-board" class="panel active">
+      <div class="bar">
+        <h1>获客漏斗</h1>
+        <select id="rangeSel">
+          <option value="7">近 7 天</option>
+          <option value="30" selected>近 30 天</option>
+          <option value="90">近 90 天</option>
+        </select>
+      </div>
+      <div class="cards" id="statCards"></div>
+      <div class="box">
+        <h3>转化漏斗</h3>
+        <div id="funnel" class="funnel"></div>
+      </div>
+      <div class="box">
+        <h3>每日趋势</h3>
+        <div id="trend" class="trend"></div>
+      </div>
+      <div class="box">
+        <h3>渠道排行</h3>
+        <div class="table-wrap"><table id="rankTable"><thead><tr>
+          <th>渠道</th><th>平台</th><th>访问</th><th>留资</th><th>转化</th><th>花费</th><th>单个线索成本</th>
+        </tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 渠道管理 -->
+    <section id="tab-channels" class="panel">
+      <div class="bar"><h1>推广渠道</h1></div>
+      <div class="box">
+        <h3>新建渠道</h3>
+        <form id="chForm" class="form-row">
+          <input id="chName" placeholder="渠道名称，如：视频号-痛点反转-第1条" required />
+          <select id="chPlatform">
+            <option>视频号</option><option>小红书</option><option>抖音</option><option>微信群</option><option>其他</option>
+          </select>
+          <input id="chSpend" type="number" min="0" step="0.01" placeholder="花费(元)" />
+          <input id="chTarget" placeholder="跳转链接（可选，留空走落地页）" />
+          <input id="chNote" placeholder="备注（可选）" />
+          <button type="submit" class="btn primary">创建</button>
+        </form>
+        <p class="hint">创建后得到专属短链 <code>/c/短码</code> 和落地页 <code>/l/短码</code>。短链会先记录访问再跳转（未配置跳转链接则打开自带落地页收集线索），把短链/二维码投放到视频、评论区、群公告即可追踪每个渠道的访问、留资与转化。</p>
+      </div>
+      <div class="box">
+        <h3>已有渠道</h3>
+        <div class="table-wrap"><table id="chTable"><thead><tr>
+          <th>名称</th><th>推广短链</th><th>平台</th><th>访问</th><th>留资</th><th>转化</th><th>花费</th><th>操作</th>
+        </tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 线索管理 -->
+    <section id="tab-leads" class="panel">
+      <div class="bar">
+        <h1>线索管理</h1>
+        <select id="leadStatusSel">
+          <option value="">全部</option>
+          <option value="NEW">新线索</option>
+          <option value="FOLLOWING">跟进中</option>
+          <option value="CONVERTED">已转化</option>
+        </select>
+      </div>
+      <div class="box">
+        <div class="table-wrap"><table id="leadTable"><thead><tr>
+          <th>时间</th><th>渠道</th><th>称呼</th><th>联系方式</th><th>备注</th><th>状态</th><th>操作</th>
+        </tr></thead><tbody></tbody></table></div>
+        <p class="hint">访客在落地页提交后出现在这里；标记为「已转化」后会记入渠道转化数。</p>
+      </div>
+    </section>
+
+    <!-- 内容工坊 -->
+    <section id="tab-studio" class="panel">
+      <div class="bar"><h1>短视频脚本生成</h1></div>
+      <div class="box">
+        <form id="genForm" class="form-row">
+          <input id="genCity" placeholder="城市，如：北京" required />
+          <select id="genAct">
+            <option value="吃饭">吃饭 / 探店</option>
+            <option value="登山">登山 / 徒步</option>
+            <option value="电影">看电影</option>
+            <option value="健身">健身 / 运动</option>
+            <option value="咖啡">咖啡 / 下午茶</option>
+            <option value="桌游">桌游 / 棋牌</option>
+          </select>
+          <input id="genSpot" placeholder="具体地点（可选），如：香山" />
+          <button type="submit" class="btn primary">生成脚本</button>
+        </form>
+      </div>
+      <div id="genOut"></div>
+    </section>
+
+    <!-- 内容日历 -->
+    <section id="tab-calendar" class="panel">
+      <div class="bar"><h1>内容日历</h1><button class="btn" id="clearDone">清除已发</button></div>
+      <div class="box">
+        <form id="calForm" class="form-row">
+          <input id="calDate" type="date" required />
+          <input id="calTitle" placeholder="标题 / 内容摘要" required />
+          <select id="calStatus"><option value="待拍">待拍</option><option value="待发">待发</option><option value="已发">已发</option></select>
+          <button type="submit" class="btn primary">添加</button>
+        </form>
+      </div>
+      <div id="calList"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/promo.js"></script>
+</body>
+</html>

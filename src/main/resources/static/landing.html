@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>预约登记</title>
+  <style>
+    :root { --primary: #f26743; --bg: #fff9f6; --text: #2b2521; --muted: #8d837c; --border: #f0e6e0; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: linear-gradient(180deg, #fff0ea 0%, var(--bg) 45%);
+      color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex; justify-content: center; padding: 28px 16px 48px;
+    }
+    .card {
+      width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--border);
+      border-radius: 18px; padding: 24px 20px 22px; box-shadow: 0 8px 28px rgba(242, 103, 67, .08);
+      align-self: flex-start;
+    }
+    .badge {
+      display: inline-block; background: #fff0ea; color: var(--primary); font-size: 12px;
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 12px;
+    }
+    h1 { font-size: 22px; margin: 0 0 6px; line-height: 1.35; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+    .channel { font-size: 13px; color: var(--primary); margin-bottom: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
+    input, textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+      font-size: 15px; font-family: inherit; color: var(--text); background: #fff; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 72px; }
+    button {
+      width: 100%; margin-top: 20px; border: none; border-radius: 10px; background: var(--primary);
+      color: #fff; font-size: 16px; font-weight: 600; padding: 13px; cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: default; }
+    .msg { margin-top: 12px; font-size: 13px; min-height: 18px; }
+    .msg.error { color: #c0392b; }
+    .done { text-align: center; padding: 20px 0 8px; }
+    .done .icon { font-size: 40px; }
+    .done h2 { font-size: 19px; margin: 10px 0 6px; }
+    .done p { color: var(--muted); font-size: 13px; margin: 0; }
+    .hidden { display: none !important; }
+    .foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="formWrap">
+      <div class="badge">预约登记</div>
+      <h1>留下联系方式，第一时间联系你</h1>
+      <p class="sub">名额有限，提交后我们会尽快与你确认细节。</p>
+      <div class="channel" id="channelLine"></div>
+      <form id="leadForm">
+        <label for="name">怎么称呼你</label>
+        <input id="name" maxlength="50" placeholder="如：小王" required />
+        <label for="contact">联系方式</label>
+        <input id="contact" maxlength="100" placeholder="手机号 / 微信号" required />
+        <label for="note">想了解什么（选填）</label>
+        <textarea id="note" maxlength="500" placeholder="如：想参加周末的活动 / 想咨询合作"></textarea>
+        <button id="submitBtn" type="submit">立即提交</button>
+        <div id="msg" class="msg"></div>
+      </form>
+    </div>
+    <div id="doneWrap" class="done hidden">
+      <div class="icon">🎉</div>
+      <h2>提交成功</h2>
+      <p>我们已收到你的信息，会尽快与你联系。</p>
+    </div>
+    <div class="foot">信息仅用于本次预约联系</div>
+  </div>
+
+  <script>
+    (function () {
+      var code = (location.pathname.split('/').filter(Boolean)[1] || '').trim();
+      var channelLine = document.getElementById('channelLine');
+      var msg = document.getElementById('msg');
+
+      fetch('/api/public/channel/' + encodeURIComponent(code))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          var d = (res && res.data) || {};
+          if (!d.valid) {
+            channelLine.textContent = '当前链接无效或已过期';
+            document.getElementById('submitBtn').disabled = true;
+            return;
+          }
+          channelLine.textContent = '来源：' + d.name;
+        })
+        .catch(function () {});
+
+      document.getElementById('leadForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = document.getElementById('name').value.trim();
+        var contact = document.getElementById('contact').value.trim();
+        var note = document.getElementById('note').value.trim();
+        if (!name || !contact) { msg.className = 'msg error'; msg.textContent = '请填写称呼和联系方式'; return; }
+        var btn = document.getElementById('submitBtn');
+        btn.disabled = true; btn.textContent = '提交中…';
+        msg.className = 'msg'; msg.textContent = '';
+        fetch('/api/public/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code, name: name, contact: contact, note: note })
+        }).then(function (r) { return r.json().catch(function () { return {}; }); })
+          .then(function (res) {
+            if (res && res.code === 0) {
+              document.getElementById('formWrap').classList.add('hidden');
+              document.getElementById('doneWrap').classList.remove('hidden');
+            } else {
+              btn.disabled = false; btn.textContent = '立即提交';
+              msg.className = 'msg error'; msg.textContent = (res && res.message) || '提交失败，请稍后再试';
+            }
+          })
+          .catch(function () {
+            btn.disabled = false; btn.textContent = '立即提交';
+            msg.className = 'msg error'; msg.textContent = '网络异常，请稍后再试';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

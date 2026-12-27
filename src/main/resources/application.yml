@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8081}
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: promo-system
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:promo_system}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: never
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    open-in-view: false
+
+promo:
+  # 本系统独立的管理员账号
+  admin-user: ${PROMO_ADMIN_USER:admin}
+  admin-password: ${PROMO_ADMIN_PASSWORD:Promo@2026}
+  # 推广短链的对外域名（如 http://your-domain 或 http://1.2.3.4），用于生成可复制的完整短链
+  public-base-url: ${PROMO_PUBLIC_BASE_URL:}
+  # 短链 /c/{code} 的默认跳转目标；渠道未单独配置跳转链接时使用；留空则跳到系统自带落地页 /l/{code}
+  default-target-url: ${PROMO_DEFAULT_TARGET_URL:}
+
+logging:
+  level:
+    com.workbuddy.promo: INFO
