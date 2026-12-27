@@ -3,10 +3,11 @@ package com.workbuddy.promo.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/** 推广渠道：每个渠道对应一个可追踪的短码（短链 /c/{code}、落地页 /l/{code}） */
+/** 推广渠道：每个渠道对应一个可追踪的短码（短链 /c/{code}、落地页 /l/{code}、二维码 /qr/{code}.png） */
 @Entity
 @Table(name = "promo_channel", indexes = {
-        @Index(name = "idx_promo_channel_code", columnList = "code", unique = true)
+        @Index(name = "idx_promo_channel_code", columnList = "code", unique = true),
+        @Index(name = "idx_promo_channel_campaign", columnList = "campaignId")
 })
 public class PromoChannel {
     @Id
@@ -19,7 +20,7 @@ public class PromoChannel {
     @Column(nullable = false, length = 100)
     private String name;
 
-    /** 视频号 / 小红书 / 抖音 / 其他 */
+    /** 视频号 / 抖音 / 小红书 / 朋友圈 / 微信群 / 公众号 / 微博 / 线下海报 / 其他 */
     @Column(length = 32)
     private String platform;
 
@@ -32,6 +33,13 @@ public class PromoChannel {
     /** 该渠道短链的跳转目标；留空则使用系统默认目标或落地页 */
     @Column(length = 500)
     private String targetUrl;
+
+    /** 所属推广计划（可空：手动创建的渠道不归属计划） */
+    private Long campaignId;
+
+    /** 该渠道专属推广文案（按平台生成，可编辑） */
+    @Column(length = 2000)
+    private String copyText;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -61,6 +69,10 @@ public class PromoChannel {
     public void setSpend(Double spend) { this.spend = spend; }
     public String getTargetUrl() { return targetUrl; }
     public void setTargetUrl(String targetUrl) { this.targetUrl = targetUrl; }
+    public Long getCampaignId() { return campaignId; }
+    public void setCampaignId(Long campaignId) { this.campaignId = campaignId; }
+    public String getCopyText() { return copyText; }
+    public void setCopyText(String copyText) { this.copyText = copyText; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

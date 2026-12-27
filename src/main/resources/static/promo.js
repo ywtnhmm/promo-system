@@ -2,7 +2,15 @@
   'use strict';
 
   const $ = (s) => document.querySelector(s);
-  const state = { auth: sessionStorage.getItem('promo_sys_auth') || '', tab: 'board' };
+  const state = {
+    auth: sessionStorage.getItem('promo_sys_auth') || '',
+    tab: 'board',
+    campaigns: [],
+    channels: [],
+    editingCampaignId: null,
+    distCampaignId: null,
+    distResult: [],
+  };
 
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,12 +58,16 @@
     api('/api/admin/promo/overview?days=30').then(() => {
       sessionStorage.setItem('promo_sys_auth', state.auth);
       $('#loginOverlay').classList.add('hidden');
-      loadBoard(); loadChannels(); loadLeads();
+      loadAll();
     }).catch((err) => {
       state.auth = '';
       $('#loginError').textContent = err.message || '登录失败';
     });
   });
+
+  function loadAll() {
+    loadBoard(); loadCampaigns(); loadChannels(); loadLeads();
+  }
 
   // ---------- Tab ----------
   document.querySelectorAll('.tab').forEach((btn) => btn.addEventListener('click', () => {
@@ -63,6 +75,7 @@
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + state.tab));
     if (state.tab === 'board') loadBoard();
+    if (state.tab === 'campaigns') loadCampaigns();
     if (state.tab === 'channels') loadChannels();
     if (state.tab === 'leads') loadLeads();
     if (state.tab === 'calendar') renderCalendar();
@@ -78,7 +91,7 @@
       ['渠道访问', d.visit, '短链 / 落地页访问次数'],
       ['留资线索', d.lead, '访问后留资转化 ' + d.visitToLead + '%'],
       ['成交转化', d.convert, '留资后转化 ' + d.leadToConvert + '%'],
-      ['投放花费', '¥' + d.totalSpend, '渠道数 ' + d.channels],
+      ['投放花费', '¥' + d.totalSpend, '渠道数 ' + d.channels + ' · 计划数 ' + (d.campaigns || 0)],
       ['单个线索成本', d.costPerLead == null ? '—' : '¥' + d.costPerLead, '花费 / 线索数'],
     ];
     $('#statCards').innerHTML = cards.map((c) => (
@@ -108,28 +121,160 @@
         '<div class="trend-stack">' + segs + '</div><span class="trend-day">' + esc(x.date) + '</span></div>';
     }).join('') + '<div class="legend"><span><i style="background:#fbd0c1"></i>访问</span><span><i style="background:#f79a7e"></i>留资</span><span><i style="background:#f26743"></i>转化</span></div>';
 
+    $('#platformTable tbody').innerHTML = (d.platforms || []).map((p) => (
+      '<tr><td>' + esc(p.platform) + '</td><td class="num">' + p.channels + '</td><td class="num">' + p.visit + '</td>' +
+      '<td class="num">' + p.lead + '</td><td class="num">' + p.convert + '</td><td class="num">¥' + p.spend + '</td>' +
+      '<td class="num">' + (p.costPerLead == null ? '—' : '¥' + p.costPerLead) + '</td><td class="num">' + p.visitToLead + '%</td></tr>'
+    )).join('') || '<tr><td colspan="8" style="color:var(--muted)">还没有平台数据</td></tr>';
+
     $('#rankTable tbody').innerHTML = (d.rows || []).map((r) => (
       '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.platform) + '</td>' +
       '<td class="num">' + r.visit + '</td><td class="num">' + r.lead + '</td><td class="num">' + r.convert + '</td>' +
       '<td class="num">¥' + r.spend + '</td><td class="num">' + (r.costPerLead == null ? '—' : '¥' + r.costPerLead) + '</td></tr>'
-    )).join('') || '<tr><td colspan="7" style="color:var(--muted)">还没有渠道数据，去「渠道管理」新建一个</td></tr>';
+    )).join('') || '<tr><td colspan="7" style="color:var(--muted)">还没有渠道数据，去「推广计划」或「渠道管理」新建一个</td></tr>';
   }
   $('#rangeSel').addEventListener('change', loadBoard);
 
+  // ---------- 推广计划 ----------
+  const ALL_PLATFORMS = ['视频号', '抖音', '小红书', '朋友圈', '微信群', '公众号', '微博', '线下海报', '其他'];
+  const DEFAULT_CHECKED = ['视频号', '抖音', '小红书', '朋友圈', '微信群'];
+
+  function loadCampaigns() {
+    api('/api/admin/promo/campaigns?days=30').then((list) => {
+      state.campaigns = list;
+      const tb = $('#campTable tbody');
+      if (!list.length) { tb.innerHTML = '<tr><td colspan="8" style="color:var(--muted)">暂无推广计划，先在上方创建一个</td></tr>'; return; }
+      tb.innerHTML = list.map((c) => (
+        '<tr><td>' + esc(c.name) + '<div style="color:var(--muted);font-size:12px">' + (c.platforms || []).map(esc).join(' / ') + '</div></td>' +
+        '<td style="white-space:normal;max-width:240px"><div>' + esc(c.title || '') + '</div><div style="color:var(--muted);font-size:12px">' + esc(c.subtitle || '') + '</div></td>' +
+        '<td class="num">' + c.channelCount + '</td><td class="num">' + c.visit + '</td><td class="num">' + c.lead + '</td>' +
+        '<td class="num">' + c.convert + '</td><td class="num">¥' + c.spend + '</td>' +
+        '<td><button class="btn primary mini" data-dist="' + c.id + '">多渠道分发</button> ' +
+        '<button class="btn mini" data-edit="' + c.id + '">编辑</button> ' +
+        '<button class="btn mini danger" data-campdel="' + c.id + '">删除</button></td></tr>'
+      )).join('');
+    }).catch((e) => toast(e.message, true));
+  }
+
+  function resetCampaignForm() {
+    state.editingCampaignId = null;
+    $('#campName').value = ''; $('#campTitle').value = ''; $('#campSubtitle').value = '';
+    $('#campDesc').value = ''; $('#campCta').value = ''; $('#campTarget').value = '';
+    $('#campFormTitle').textContent = '新建推广计划';
+    $('#campSubmitBtn').textContent = '创建计划';
+    $('#campCancelEdit').classList.add('hidden');
+  }
+
+  $('#campForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const body = {
+      name: $('#campName').value.trim(),
+      title: $('#campTitle').value.trim(),
+      subtitle: $('#campSubtitle').value.trim(),
+      description: $('#campDesc').value.trim(),
+      ctaText: $('#campCta').value.trim(),
+      targetUrl: $('#campTarget').value.trim(),
+    };
+    const req = state.editingCampaignId
+      ? api('/api/admin/promo/campaigns/' + state.editingCampaignId, { method: 'PUT', body })
+      : api('/api/admin/promo/campaigns', { method: 'POST', body });
+    req.then(() => {
+      toast(state.editingCampaignId ? '计划已更新' : '计划已创建');
+      resetCampaignForm(); loadCampaigns(); loadBoard();
+    }).catch((err) => toast(err.message, true));
+  });
+  $('#campCancelEdit').addEventListener('click', resetCampaignForm);
+
+  $('#campTable').addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.dataset.dist) { openDistribute(Number(t.dataset.dist)); return; }
+    if (t.dataset.edit) {
+      const c = state.campaigns.find((x) => x.id === Number(t.dataset.edit));
+      if (!c) return;
+      state.editingCampaignId = c.id;
+      $('#campName').value = c.name || ''; $('#campTitle').value = c.title || '';
+      $('#campSubtitle').value = c.subtitle || ''; $('#campDesc').value = c.description || '';
+      $('#campCta').value = c.ctaText || ''; $('#campTarget').value = c.targetUrl || '';
+      $('#campFormTitle').textContent = '编辑推广计划';
+      $('#campSubmitBtn').textContent = '保存修改';
+      $('#campCancelEdit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (t.dataset.campdel) {
+      if (!confirm('确定删除该推广计划？已生成的渠道会保留但不再归属该计划。')) return;
+      api('/api/admin/promo/campaigns/' + t.dataset.campdel, { method: 'DELETE' })
+        .then(() => { toast('已删除'); loadCampaigns(); loadChannels(); loadBoard(); }).catch((err) => toast(err.message, true));
+    }
+  });
+
+  function openDistribute(id) {
+    const c = state.campaigns.find((x) => x.id === id);
+    if (!c) return;
+    state.distCampaignId = id;
+    state.distResult = [];
+    $('#distTitle').textContent = '多渠道分发 · ' + c.name;
+    $('#distPlatforms').innerHTML = ALL_PLATFORMS.map((p) => (
+      '<label><input type="checkbox" value="' + esc(p) + '"' + (DEFAULT_CHECKED.includes(p) ? ' checked' : '') + ' /> ' + esc(p) + '</label>'
+    )).join('');
+    $('#distSpend').value = '';
+    $('#distResult').innerHTML = '';
+    $('#distBox').classList.remove('hidden');
+    $('#distBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('#distClose').addEventListener('click', () => $('#distBox').classList.add('hidden'));
+  $('#distSubmit').addEventListener('click', () => {
+    if (!state.distCampaignId) return;
+    const platforms = Array.from($('#distPlatforms').querySelectorAll('input:checked')).map((i) => i.value);
+    if (!platforms.length) { toast('请至少选择一个平台', true); return; }
+    api('/api/admin/promo/campaigns/' + state.distCampaignId + '/distribute', {
+      method: 'POST',
+      body: { platforms: platforms, spend: Number($('#distSpend').value || 0) },
+    }).then((list) => {
+      state.distResult = list;
+      renderDistResult();
+      toast('已生成 ' + list.length + ' 个渠道');
+      loadCampaigns(); loadChannels(); loadBoard();
+    }).catch((err) => toast(err.message, true));
+  });
+
+  function renderDistResult() {
+    const list = state.distResult;
+    if (!list.length) { $('#distResult').innerHTML = ''; return; }
+    $('#distResult').innerHTML = list.map((c, idx) => (
+      '<div class="dist-item">' +
+      '<div class="script-head"><span class="script-title">' + esc(c.platform) + ' · ' + esc(c.name) + '</span>' +
+      '<span class="tag">' + esc(c.shortUrl) + '</span></div>' +
+      '<div class="copy-line"><div class="txt" style="white-space:pre-wrap">' + esc(c.copyText || '') + '</div>' +
+      '<div class="dist-ops"><button class="btn mini" data-distcopy="' + idx + '">复制文案</button> ' +
+      '<button class="btn mini" data-distlink="' + idx + '">复制短链</button> ' +
+      '<a class="btn mini" href="' + esc(c.qrPath) + '" download="qr-' + esc(c.code) + '.png" target="_blank">下载二维码</a> ' +
+      '<a class="btn mini" href="' + esc(c.landingPath) + '" target="_blank">落地页</a></div></div>' +
+      '</div>'
+    )).join('');
+  }
+  $('#distResult').addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.dataset.distcopy != null) { const c = state.distResult[Number(t.dataset.distcopy)]; if (c) copyText(c.copyText || ''); }
+    if (t.dataset.distlink != null) { const c = state.distResult[Number(t.dataset.distlink)]; if (c) copyText(c.shortUrl || ''); }
+  });
+
   // ---------- 渠道管理 ----------
   function shortLink(c) { return c.shortUrl || (location.origin + c.shortPath); }
-  function qrUrl(link) { return 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(link); }
 
   function loadChannels() {
     api('/api/admin/promo/channels?days=30').then((list) => {
+      state.channels = list;
       const tb = $('#chTable tbody');
       if (!list.length) { tb.innerHTML = '<tr><td colspan="8" style="color:var(--muted)">暂无渠道</td></tr>'; return; }
       tb.innerHTML = list.map((c) => (
-        '<tr><td>' + esc(c.name) + (c.note ? '<div style="color:var(--muted);font-size:12px">' + esc(c.note) + '</div>' : '') + '</td>' +
+        '<tr><td>' + esc(c.name) + (c.campaignName ? '<div style="color:var(--muted);font-size:12px">计划：' + esc(c.campaignName) + '</div>' : '') + '</td>' +
         '<td><code>' + esc(shortLink(c)) + '</code><div style="margin-top:4px">' +
-          '<button class="btn mini" data-copy="' + esc(shortLink(c)) + '">复制</button> ' +
-          '<button class="btn mini" data-qr="' + esc(shortLink(c)) + '">二维码</button> ' +
-          '<button class="btn mini" data-open="' + esc(c.landingPath) + '">落地页</button></div></td>' +
+          '<button class="btn mini" data-copy="' + esc(shortLink(c)) + '">复制短链</button> ' +
+          '<a class="btn mini" href="' + esc(c.qrPath) + '" download="qr-' + esc(c.code) + '.png" target="_blank">下载二维码</a> ' +
+          '<button class="btn mini" data-open="' + esc(c.landingPath) + '">落地页</button>' +
+          (c.copyText ? ' <button class="btn mini" data-copytext="' + c.id + '">复制文案</button>' : '') +
+        '</div></td>' +
         '<td>' + esc(c.platform) + '</td><td class="num">' + c.visit + '</td><td class="num">' + c.lead + '</td><td class="num">' + c.convert + '</td>' +
         '<td class="num">¥' + c.spend + '</td>' +
         '<td><button class="btn mini" data-spend="' + c.id + '" data-val="' + c.spend + '">改花费</button> ' +
@@ -148,23 +293,27 @@
       },
     }).then(() => {
       $('#chName').value = ''; $('#chNote').value = ''; $('#chSpend').value = ''; $('#chTarget').value = '';
-      toast('渠道已创建'); loadChannels();
+      toast('渠道已创建'); loadChannels(); loadBoard();
     }).catch((err) => toast(err.message, true));
   });
   $('#chTable').addEventListener('click', (e) => {
     const t = e.target;
     if (t.dataset.copy) return copyText(t.dataset.copy);
-    if (t.dataset.qr) { window.open(qrUrl(t.dataset.qr), '_blank'); return; }
+    if (t.dataset.copytext) {
+      const c = state.channels.find((x) => String(x.id) === t.dataset.copytext);
+      if (c) copyText(c.copyText || '');
+      return;
+    }
     if (t.dataset.open) { window.open(t.dataset.open, '_blank'); return; }
     if (t.dataset.del) {
       if (!confirm('确定删除该渠道？已产生的统计数据不会删除。')) return;
-      return api('/api/admin/promo/channels/' + t.dataset.del, { method: 'DELETE' }).then(() => { toast('已删除'); loadChannels(); }).catch((err) => toast(err.message, true));
+      return api('/api/admin/promo/channels/' + t.dataset.del, { method: 'DELETE' }).then(() => { toast('已删除'); loadChannels(); loadBoard(); }).catch((err) => toast(err.message, true));
     }
     if (t.dataset.spend) {
       const v = prompt('输入该渠道累计花费（元）', t.dataset.val);
       if (v == null) return;
       return api('/api/admin/promo/channels/' + t.dataset.spend, { method: 'PUT', body: { spend: Number(v) } })
-        .then(() => { toast('已更新'); loadChannels(); }).catch((err) => toast(err.message, true));
+        .then(() => { toast('已更新'); loadChannels(); loadBoard(); }).catch((err) => toast(err.message, true));
     }
   });
 
@@ -323,6 +472,6 @@
   if (!state.auth) {
     showLogin();
   } else {
-    api('/api/admin/promo/overview?days=30').then((d) => { renderBoard(d); loadChannels(); loadLeads(); }).catch(() => showLogin());
+    api('/api/admin/promo/overview?days=30').then((d) => { renderBoard(d); loadCampaigns(); loadChannels(); loadLeads(); }).catch(() => showLogin());
   }
 })();

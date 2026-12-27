@@ -25,6 +25,7 @@
     <div class="brand"><span class="dot"></span> 短视频获客系统</div>
     <nav class="tabs">
       <button class="tab active" data-tab="board">数据看板</button>
+      <button class="tab" data-tab="campaigns">推广计划</button>
       <button class="tab" data-tab="channels">渠道管理</button>
       <button class="tab" data-tab="leads">线索管理</button>
       <button class="tab" data-tab="studio">内容工坊</button>
@@ -53,9 +54,58 @@
         <div id="trend" class="trend"></div>
       </div>
       <div class="box">
+        <h3>平台效果对比</h3>
+        <div class="table-wrap"><table id="platformTable"><thead><tr>
+          <th>平台</th><th>渠道数</th><th>访问</th><th>留资</th><th>转化</th><th>花费</th><th>单个线索成本</th><th>访问→留资</th>
+        </tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="box">
         <h3>渠道排行</h3>
         <div class="table-wrap"><table id="rankTable"><thead><tr>
           <th>渠道</th><th>平台</th><th>访问</th><th>留资</th><th>转化</th><th>花费</th><th>单个线索成本</th>
+        </tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- 推广计划 -->
+    <section id="tab-campaigns" class="panel">
+      <div class="bar"><h1>推广计划</h1></div>
+      <div class="box">
+        <h3 id="campFormTitle">新建推广计划</h3>
+        <form id="campForm">
+          <div class="form-row">
+            <input id="campName" placeholder="计划名称，如：周末同城活动招募-12月" required />
+            <input id="campTitle" placeholder="落地页主标题（默认同计划名）" />
+            <input id="campCta" placeholder="按钮文案，默认：立即提交" />
+          </div>
+          <div class="form-row" style="margin-top:8px">
+            <input id="campSubtitle" placeholder="落地页副标题，如：名额有限，提交后马上联系你" />
+            <input id="campTarget" placeholder="统一跳转链接（可选，留空走系统落地页）" />
+          </div>
+          <div class="form-row" style="margin-top:8px">
+            <input id="campDesc" placeholder="活动说明（落地页正文，可选）" />
+            <button type="submit" class="btn primary" id="campSubmitBtn">创建计划</button>
+            <button type="button" class="btn hidden" id="campCancelEdit">取消编辑</button>
+          </div>
+        </form>
+        <p class="hint">一次配置落地页内容，一键分发到视频号、抖音、小红书、朋友圈、微信群、公众号、微博、线下海报等渠道，每个渠道自动生成专属短链、二维码和平台化文案。</p>
+      </div>
+
+      <div class="box hidden" id="distBox">
+        <h3 id="distTitle">多渠道分发</h3>
+        <div class="plat-checks" id="distPlatforms"></div>
+        <div class="form-row" style="margin-top:10px">
+          <input id="distSpend" type="number" min="0" step="0.01" placeholder="本次总预算(元，均摊到各渠道，可选)" />
+          <button class="btn primary" id="distSubmit">生成各渠道短链与文案</button>
+          <button class="btn" id="distClose">关闭</button>
+        </div>
+        <div id="distResult" style="margin-top:12px"></div>
+      </div>
+
+      <div class="box">
+        <h3>已有计划</h3>
+        <div class="table-wrap"><table id="campTable"><thead><tr>
+          <th>计划</th><th>落地页文案</th><th>渠道数</th><th>访问</th><th>留资</th><th>转化</th><th>花费</th><th>操作</th>
         </tr></thead><tbody></tbody></table></div>
       </div>
     </section>
@@ -68,14 +118,15 @@
         <form id="chForm" class="form-row">
           <input id="chName" placeholder="渠道名称，如：视频号-痛点反转-第1条" required />
           <select id="chPlatform">
-            <option>视频号</option><option>小红书</option><option>抖音</option><option>微信群</option><option>其他</option>
+            <option>视频号</option><option>抖音</option><option>小红书</option><option>朋友圈</option>
+            <option>微信群</option><option>公众号</option><option>微博</option><option>线下海报</option><option>其他</option>
           </select>
           <input id="chSpend" type="number" min="0" step="0.01" placeholder="花费(元)" />
           <input id="chTarget" placeholder="跳转链接（可选，留空走落地页）" />
           <input id="chNote" placeholder="备注（可选）" />
           <button type="submit" class="btn primary">创建</button>
         </form>
-        <p class="hint">创建后得到专属短链 <code>/c/短码</code> 和落地页 <code>/l/短码</code>。短链会先记录访问再跳转（未配置跳转链接则打开自带落地页收集线索），把短链/二维码投放到视频、评论区、群公告即可追踪每个渠道的访问、留资与转化。</p>
+        <p class="hint">创建后得到专属短链 <code>/c/短码</code>、落地页 <code>/l/短码</code> 和二维码 <code>/qr/短码.png</code>。短链会先记录访问再跳转（未配置跳转链接则打开自带落地页收集线索）。</p>
       </div>
       <div class="box">
         <h3>已有渠道</h3>

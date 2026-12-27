@@ -23,6 +23,10 @@
     }
     h1 { font-size: 22px; margin: 0 0 6px; line-height: 1.35; }
     .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+    .desc {
+      background: #fbf7f4; border-radius: 10px; padding: 10px 12px; font-size: 13px;
+      color: #5a504a; margin-bottom: 16px; white-space: pre-wrap; line-height: 1.6;
+    }
     .channel { font-size: 13px; color: var(--primary); margin-bottom: 16px; }
     label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
     input, textarea {
@@ -49,9 +53,10 @@
 <body>
   <div class="card">
     <div id="formWrap">
-      <div class="badge">预约登记</div>
-      <h1>留下联系方式，第一时间联系你</h1>
-      <p class="sub">名额有限，提交后我们会尽快与你确认细节。</p>
+      <div class="badge" id="badge">预约登记</div>
+      <h1 id="headline">留下联系方式，第一时间联系你</h1>
+      <p class="sub" id="subline">名额有限，提交后我们会尽快与你确认细节。</p>
+      <div class="desc hidden" id="descBox"></div>
       <div class="channel" id="channelLine"></div>
       <form id="leadForm">
         <label for="name">怎么称呼你</label>
@@ -87,6 +92,14 @@
             document.getElementById('submitBtn').disabled = true;
             return;
           }
+          if (d.title) { document.getElementById('headline').textContent = d.title; document.title = d.title; }
+          if (d.subtitle) { document.getElementById('subline').textContent = d.subtitle; }
+          if (d.description) {
+            var box = document.getElementById('descBox');
+            box.textContent = d.description;
+            box.classList.remove('hidden');
+          }
+          if (d.ctaText) { document.getElementById('submitBtn').textContent = d.ctaText; }
           channelLine.textContent = '来源：' + d.name;
         })
         .catch(function () {});
@@ -98,6 +111,7 @@
         var note = document.getElementById('note').value.trim();
         if (!name || !contact) { msg.className = 'msg error'; msg.textContent = '请填写称呼和联系方式'; return; }
         var btn = document.getElementById('submitBtn');
+        var original = btn.textContent;
         btn.disabled = true; btn.textContent = '提交中…';
         msg.className = 'msg'; msg.textContent = '';
         fetch('/api/public/lead', {
@@ -110,12 +124,12 @@
               document.getElementById('formWrap').classList.add('hidden');
               document.getElementById('doneWrap').classList.remove('hidden');
             } else {
-              btn.disabled = false; btn.textContent = '立即提交';
+              btn.disabled = false; btn.textContent = original;
               msg.className = 'msg error'; msg.textContent = (res && res.message) || '提交失败，请稍后再试';
             }
           })
           .catch(function () {
-            btn.disabled = false; btn.textContent = '立即提交';
+            btn.disabled = false; btn.textContent = original;
             msg.className = 'msg error'; msg.textContent = '网络异常，请稍后再试';
           });
       });

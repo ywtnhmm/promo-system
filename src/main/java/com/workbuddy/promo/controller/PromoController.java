@@ -4,6 +4,7 @@ import com.workbuddy.promo.service.PromoService;
 import com.workbuddy.promo.util.ApiResponse;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -19,6 +20,11 @@ public class PromoController {
     @GetMapping("/api/admin/promo/overview")
     public Map<String, Object> overview(@RequestParam(defaultValue = "7") int days) {
         return ApiResponse.ok(promo.overview(days));
+    }
+
+    @GetMapping("/api/admin/promo/platforms")
+    public Map<String, Object> platforms() {
+        return ApiResponse.ok(promo.platforms());
     }
 
     @GetMapping("/api/admin/promo/channels")
@@ -41,6 +47,37 @@ public class PromoController {
         promo.deleteChannel(id);
         return ApiResponse.ok();
     }
+
+    // ---------- 推广计划与多渠道分发 ----------
+
+    @GetMapping("/api/admin/promo/campaigns")
+    public Map<String, Object> campaigns(@RequestParam(defaultValue = "30") int days) {
+        return ApiResponse.ok(promo.listCampaigns(days));
+    }
+
+    @PostMapping("/api/admin/promo/campaigns")
+    public Map<String, Object> createCampaign(@RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(promo.createCampaign(body));
+    }
+
+    @PutMapping("/api/admin/promo/campaigns/{id}")
+    public Map<String, Object> updateCampaign(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(promo.updateCampaign(id, body));
+    }
+
+    @DeleteMapping("/api/admin/promo/campaigns/{id}")
+    public Map<String, Object> deleteCampaign(@PathVariable Long id) {
+        promo.deleteCampaign(id);
+        return ApiResponse.ok();
+    }
+
+    @PostMapping("/api/admin/promo/campaigns/{id}/distribute")
+    public Map<String, Object> distribute(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        List<Map<String, Object>> list = promo.distribute(id, body);
+        return ApiResponse.ok(list);
+    }
+
+    // ---------- 线索 ----------
 
     @GetMapping("/api/admin/promo/leads")
     public Map<String, Object> leads(@RequestParam(defaultValue = "") String status,

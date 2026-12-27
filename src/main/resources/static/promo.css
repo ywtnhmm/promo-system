@@ -108,6 +108,11 @@ code { background: #f6f1ed; padding: 1px 5px; border-radius: 4px; font-size: 12p
 .st.待拍 { background: #fff3e0; color: #b9770e; }
 .st.待发 { background: #e8f1fd; color: var(--blue); }
 .st.已发 { background: #e6f6ee; color: var(--green); }
+a.btn { text-decoration: none; display: inline-block; }
+.plat-checks { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.plat-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+.dist-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fffdfc; }
+.dist-ops { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .lead-st { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
 .lead-st.NEW { background: #fff3e0; color: #b9770e; }
 .lead-st.FOLLOWING { background: #e8f1fd; color: var(--blue); }

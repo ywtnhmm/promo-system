@@ -5,13 +5,14 @@
 
 ## 功能
 
-- **推广短链**：每个渠道生成 `短链 /c/{code}` 与 `落地页 /l/{code}`；短链先记一次访问再 302 跳转（渠道可单独配置跳转链接，否则跳到系统自带落地页）
-- **落地页留资**：访客在 `/l/{code}` 填写称呼 + 联系方式 + 备注，自动进入线索池并按渠道归因
+- **推广计划（多渠道分发）**：创建一次活动（名称、落地页标题/副标题/说明、按钮文案、跳转目标），一键分发到视频号、抖音、小红书、朋友圈、微信群、公众号、微博、线下海报等平台，每个平台自动生成专属渠道、短链、二维码和适配该平台的推广文案
+- **推广短链**：每个渠道生成 `短链 /c/{code}`、`落地页 /l/{code}`、`二维码 /qr/{code}.png`；短链先记一次访问再 302 跳转（渠道/计划可配置跳转链接，否则跳到系统自带落地页）
+- **落地页留资**：访客在 `/l/{code}` 填写称呼 + 联系方式 + 备注，自动进入线索池并按渠道归因；落地页文案随推广计划自动变化
 - **线索管理**：新线索 / 跟进中 / 已转化，标记已转化后计入渠道转化数
-- **数据看板**：访问 → 留资 → 转化漏斗、每日趋势、渠道排行、花费与单个线索成本（近 7/30/90 天）
+- **数据看板**：访问 → 留资 → 转化漏斗、每日趋势、**平台效果对比**、渠道排行、花费与单个线索成本（近 7/30/90 天）
 - **内容工坊**：按城市 / 活动 / 地点生成 3 套短视频脚本（痛点反转、同城清单、招募式），含分镜表、标题、封面文案、话题标签
 - **内容日历**：排期与状态流转（待拍 → 待发 → 已发），浏览器本地保存
-- **渠道二维码**：工作台内一键打开短链二维码（用于打印 / 贴图 / 视频挂载）
+- **渠道二维码**：服务端生成 PNG 二维码（ZXing），可直接下载打印用于海报 / 线下物料
 
 ## 技术栈
 
@@ -78,16 +79,23 @@ docker compose up -d --build
 
 - `GET /c/{code}` 推广短链：记录访问并 302 跳转
 - `GET /l/{code}` 落地页
-- `GET /api/public/channel/{code}` 落地页读取渠道信息
+- `GET /qr/{code}.png` 渠道短链二维码（PNG）
+- `GET /api/public/channel/{code}` 落地页读取渠道与计划文案
 - `POST /api/public/lead` 提交线索 `{code, name, contact, note}`
 - `GET /api/health` 健康检查
 
 管理端（HTTP Basic，`/api/admin/**`）：
 
-- `GET /api/admin/promo/overview?days=7` 漏斗总览
-- `GET /api/admin/promo/channels?days=30` 渠道列表（含访问/留资/转化/花费/短链）
-- `POST /api/admin/promo/channels` 新建渠道 `{name, platform, spend, note, targetUrl}`
-- `PUT /api/admin/promo/channels/{id}` 修改渠道
+- `GET /api/admin/promo/overview?days=7` 漏斗总览（含 `platforms` 平台对比）
+- `GET /api/admin/promo/platforms` 支持的平台列表
+- `GET /api/admin/promo/campaigns?days=30` 推广计划列表（含各计划渠道数/访问/留资/转化/花费）
+- `POST /api/admin/promo/campaigns` 新建计划 `{name, title, subtitle, description, ctaText, targetUrl}`
+- `PUT /api/admin/promo/campaigns/{id}` 修改计划
+- `DELETE /api/admin/promo/campaigns/{id}` 删除计划（旗下渠道保留并脱离计划）
+- `POST /api/admin/promo/campaigns/{id}/distribute` 多渠道分发 `{platforms: ["视频号","抖音",...], spend}`
+- `GET /api/admin/promo/channels?days=30` 渠道列表（含访问/留资/转化/花费/短链/二维码/推广文案）
+- `POST /api/admin/promo/channels` 新建渠道 `{name, platform, spend, note, targetUrl, campaignId, copyText}`
+- `PUT /api/admin/promo/channels/{id}` 修改渠道（可改花费、文案等）
 - `DELETE /api/admin/promo/channels/{id}` 删除渠道
 - `GET /api/admin/promo/leads?status=&days=30` 线索列表
 - `PUT /api/admin/promo/leads/{id}` 修改线索状态 `{status: NEW|FOLLOWING|CONVERTED}`
